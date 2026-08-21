@@ -140,6 +140,46 @@ body{
 
 .chart-card .chart-wrap{padding:22px 22px 10px;}
 canvas#evolutionChart{width:100% !important;}
+.header-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.select-filter{
+  background:var(--bg-base);border:1px solid var(--border-subtle);border-radius:8px;
+  padding:8px 12px;color:var(--text-primary);font-family:var(--font-ui);font-size:12.5px;
+  font-weight:600;cursor:pointer;outline:none;appearance:none;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' stroke='%23a3a3a3' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+  background-repeat:no-repeat;background-position:right 12px center;padding-right:30px;
+}
+.select-filter:hover{border-color:var(--border-strong);}
+
+.date-filter{
+  display:flex;align-items:center;gap:7px;
+  background:var(--bg-base);border:1px solid var(--border-subtle);border-radius:8px;
+  padding:6px 10px;
+}
+.date-filter input[type="date"]{
+  background:none;border:none;outline:none;color:var(--text-primary);
+  font-family:var(--font-mono);font-size:12px;color-scheme:dark;width:112px;
+}
+.date-filter span{font-size:11.5px;color:var(--text-muted);}
+.btn-clear{
+  background:none;border:none;color:var(--text-muted);font-size:16px;line-height:1;
+  cursor:pointer;padding:0 2px;transition:color .12s ease;
+}
+.btn-clear:hover{color:#ff6b6b;}
+
+.pivot-toggle{display:flex;align-items:center;gap:9px;}
+.pivot-chevron{width:12px;height:12px;color:var(--text-muted);flex-shrink:0;transition:transform .18s ease;}
+tr.pivot-cat-row{cursor:pointer;background:var(--bg-card-alt);}
+tr.pivot-cat-row:hover{background:var(--bg-card-hover);}
+tr.pivot-cat-row.open .pivot-chevron{transform:rotate(90deg);}
+tr.pivot-cat-row td{font-weight:700;color:var(--white);}
+tr.pivot-sub-row td{
+  padding-left:40px;color:var(--text-secondary);font-size:12.5px;font-weight:500;
+}
+tr.pivot-sub-row td.num-col{color:var(--text-secondary);}
+tr.pivot-total-row{background:#000000;position:sticky;bottom:0;}
+tr.pivot-total-row td{font-weight:800;color:var(--white);font-size:13.5px;border-top:1px solid var(--border-strong);border-bottom:none;}
+td.cell-empty{color:var(--text-muted);opacity:.35;}
+#consolidatedTable{min-width:520px;}
 
 /* ---------- TABLES ---------- */
 .table-scroll{max-height:480px;overflow-y:auto;overflow-x:auto;}
@@ -287,23 +327,41 @@ footer p{font-size:11.5px;color:var(--text-muted);}
     <section id="tab-overview" class="tab-panel active">
       <div class="card chart-card">
         <div class="card-header">
-          <div><h2>Evolu&ccedil;&atilde;o Semanal de Contas a Pagar</h2><p>Soma do valor total (contas + juros/multa) por semana de vencimento, ano de 2026</p></div>
+          <div><h2>Evolu&ccedil;&atilde;o Semanal de Contas a Pagar</h2><p>Soma do valor total (contas + juros/multa) por semana de vencimento</p></div>
+          <div class="header-actions">
+            <span class="badge badge-red" id="currentWeekBadge">Semana atual</span>
+            <select id="weekRangeFilter" class="select-filter">
+              <option value="all">Todas as semanas</option>
+              <option value="last4">&Uacute;ltimas 4 semanas</option>
+              <option value="last8">&Uacute;ltimas 8 semanas</option>
+              <option value="next4">Pr&oacute;ximas 4 semanas</option>
+              <option value="next8">Pr&oacute;ximas 8 semanas</option>
+            </select>
+          </div>
         </div>
         <div class="chart-wrap"><canvas id="evolutionChart" height="105"></canvas></div>
       </div>
 
       <div class="card table-card">
         <div class="card-header">
-          <div><h2>Planilha Consolidada</h2><p>Todas as contas cadastradas &mdash; passadas e futuras</p></div>
-          <div class="search-box">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="text" id="searchConsolidated" placeholder="Buscar fornecedor, categoria ou centro de custo...">
+          <div><h2>Planilha Consolidada</h2><p>Vis&atilde;o din&acirc;mica por categoria e centro de custo</p></div>
+          <div class="header-actions">
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" id="searchConsolidated" placeholder="Buscar fornecedor ou categoria...">
+            </div>
+            <div class="date-filter">
+              <input type="date" id="filterDateFrom" title="De">
+              <span>at&eacute;</span>
+              <input type="date" id="filterDateTo" title="At&eacute;">
+              <button id="clearDateFilter" class="btn-clear" title="Limpar per&iacute;odo">&times;</button>
+            </div>
           </div>
         </div>
         <div class="table-scroll">
           <table id="consolidatedTable">
             <thead><tr>
-              <th>Refer&ecirc;ncia</th><th>Vencimento</th><th>Fornecedor / Credor</th><th>Categoria</th><th>Centro de Custo</th><th>Status Atual</th><th class="num-col">Valor Total</th>
+              <th>Categoria / Fornecedor</th><th class="num-col">Ilha</th><th class="num-col">Tropical</th><th class="num-col">Total</th>
             </tr></thead>
             <tbody></tbody>
           </table>
@@ -349,8 +407,7 @@ footer p{font-size:11.5px;color:var(--text-muted);}
 </div>
 
 <script>
-const DATA = [{"ref":"CP-001","due":"2026-02-20","credor":"SIMPLES NACIONAL","categoria":"Simples Nacional - DAS","centro":"Ilha","valor":16579.13,"juros":0.0},{"ref":"CP-002","due":"2026-03-27","credor":"VASCO DA GAMA SOCIEDADE ANONIMA","categoria":"Royalties","centro":"Ilha","valor":11646.54,"juros":1653.31},{"ref":"CP-003","due":"2026-04-20","credor":"SIMPLES NACIONAL","categoria":"Simples Nacional - DAS","centro":"Ilha","valor":11414.61,"juros":3000.0},{"ref":"CP-004","due":"2026-04-20","credor":"SIMPLES NACIONAL","categoria":"Simples Nacional - DAS","centro":"Tropical","valor":4706.46,"juros":0.0},{"ref":"CP-005","due":"2026-04-30","credor":"PARCELAMENTO SIMPLES","categoria":"Parcelamento do Simples Nacional","centro":"Ilha","valor":1899.78,"juros":0.0},{"ref":"CP-006","due":"2026-04-30","credor":"PARCELAMENTO SIMPLES","categoria":"Parcelamento do Simples Nacional","centro":"Tropical","valor":350.84,"juros":0.0},{"ref":"CP-007","due":"2026-05-15","credor":"BANCO MERCANTIL DO BRASIL SA","categoria":"Materiais para Revenda","centro":"Ilha","valor":943.06,"juros":0.0},{"ref":"CP-008","due":"2026-05-21","credor":"SIMPLES NACIONAL","categoria":"Simples Nacional - DAS","centro":"Ilha","valor":11405.16,"juros":1816.55},{"ref":"CP-009","due":"2026-05-29","credor":"PARCELAMENTO SIMPLES","categoria":"Parcelamento do Simples Nacional","centro":"Ilha","valor":1899.78,"juros":0.0},{"ref":"CP-010","due":"2026-05-29","credor":"PARCELAMENTO SIMPLES","categoria":"Parcelamento do Simples Nacional","centro":"Tropical","valor":350.84,"juros":0.0},{"ref":"CP-011","due":"2026-06-23","credor":"SIMPLES NACIONAL","categoria":"Simples Nacional - DAS","centro":"Ilha","valor":12576.84,"juros":497.65},{"ref":"CP-012","due":"2026-06-23","credor":"SIMPLES NACIONAL","categoria":"Simples Nacional - DAS","centro":"Tropical","valor":3728.96,"juros":147.55},{"ref":"CP-013","due":"2026-06-30","credor":"PARCELAMENTO SIMPLES","categoria":"Parcelamento do Simples Nacional","centro":"Tropical","valor":350.84,"juros":0.0},{"ref":"CP-014","due":"2026-06-30","credor":"PARCELAMENTO SIMPLES","categoria":"Parcelamento do Simples Nacional","centro":"Ilha","valor":1899.78,"juros":0.0},{"ref":"CP-015","due":"2026-07-07","credor":"NATURAL COMPANY CONFECCOES LTDA","categoria":"Materiais para Revenda","centro":"Tropical","valor":970.0,"juros":10.24},{"ref":"CP-016","due":"2026-07-10","credor":"VASCO DA GAMA SOCIEDADE ANONIMA","categoria":"Royalties","centro":"Tropical","valor":2500.0,"juros":260.82},{"ref":"CP-017","due":"2026-07-18","credor":"NATURAL COMPANY CONFECCOES LTDA","categoria":"Materiais para Revenda","centro":"Tropical","valor":1075.53,"juros":8.52},{"ref":"CP-018","due":"2026-07-20","credor":"SIMPLES NACIONAL","categoria":"Simples Nacional - DAS","centro":"Ilha","valor":7705.74,"juros":0.0},{"ref":"CP-019","due":"2026-07-20","credor":"INSS","categoria":"INSS sobre Salários - GPS","centro":"Tropical","valor":360.24,"juros":0.0},{"ref":"CP-020","due":"2026-07-20","credor":"FGTS","categoria":"FGTS e Multa de FGTS","centro":"Tropical","valor":354.56,"juros":0.0},{"ref":"CP-021","due":"2026-07-20","credor":"SIMPLES NACIONAL","categoria":"Simples Nacional - DAS","centro":"Tropical","valor":2866.99,"juros":0.0},{"ref":"CP-022","due":"2026-07-22","credor":"CANCHA FC LTDA","categoria":"Materiais para Revenda","centro":"Tropical","valor":1426.28,"juros":0.0},{"ref":"CP-023","due":"2026-07-22","credor":"NATURAL COMPANY CONFECCOES LTDA","categoria":"Materiais para Revenda","centro":"Tropical","valor":969.64,"juros":5.12},{"ref":"CP-024","due":"2026-07-24","credor":"BANCO MERCANTIL DO BRASIL SA","categoria":"Materiais para Revenda","centro":"Ilha","valor":1466.54,"juros":0.0},{"ref":"CP-025","due":"2026-08-05","credor":"VASCO DA GAMA SOCIEDADE ANONIMA","categoria":"Royalties","centro":"Ilha","valor":5291.37,"juros":0.0},{"ref":"CP-026","due":"2026-08-06","credor":"ANTÔNIA MÁRCIA MOURA PRAZERES - SÓCIO","categoria":"Gratificações","centro":"Ilha","valor":3000.0,"juros":0.0},{"ref":"CP-027","due":"2026-08-13","credor":"BRAZILINE INDUSTRIA E COMERCIO L","categoria":"Materiais para Revenda","centro":"Ilha","valor":870.37,"juros":0.0},{"ref":"CP-028","due":"2026-08-13","credor":"BB INDUSTRIA E COMERCIO DE ARTIG","categoria":"Materiais para Revenda","centro":"Ilha","valor":1915.69,"juros":0.0},{"ref":"CP-029","due":"2026-08-14","credor":"BRAZILINE INDUSTRIA E COMERCIO L","categoria":"Materiais para Revenda","centro":"Ilha","valor":677.09,"juros":0.0},{"ref":"CP-030","due":"2026-08-15","credor":"CONDOMINIO TROPICAL SHOPPING C","categoria":"Marketing e Publicidade","centro":"Tropical","valor":200.0,"juros":0.0},{"ref":"CP-031","due":"2026-08-15","credor":"VASCO DA GAMA SOCIEDADE ANONIMA","categoria":"Royalties","centro":"Ilha","valor":2500.0,"juros":0.0},{"ref":"CP-032","due":"2026-08-16","credor":"1QA CONFECCOS EIRELI","categoria":"Materiais para Revenda","centro":"Ilha","valor":1245.65,"juros":0.0},{"ref":"CP-033","due":"2026-08-17","credor":"BRAZILINE INDUSTRIA E COMERCIO L","categoria":"Materiais para Revenda","centro":"Ilha","valor":825.58,"juros":0.0},{"ref":"CP-034","due":"2026-08-20","credor":"CONSTROEM LTDA","categoria":"Aluguel","centro":"Tropical","valor":5000.0,"juros":0.0},{"ref":"CP-035","due":"2026-08-20","credor":"FGTS","categoria":"FGTS e Multa de FGTS","centro":"Ilha","valor":898.01,"juros":0.0},{"ref":"CP-036","due":"2026-08-20","credor":"INSS","categoria":"INSS sobre Salários - GPS","centro":"Ilha","valor":494.97,"juros":0.0},{"ref":"CP-037","due":"2026-08-20","credor":"APS COMERCIO E SERVICOS LTDA - M","categoria":"Ponto Eletrônico","centro":"Ilha","valor":124.7,"juros":0.0},{"ref":"CP-038","due":"2026-08-20","credor":"SIMPLES NACIONAL","categoria":"Simples Nacional - DAS","centro":"Ilha","valor":7705.74,"juros":0.0},{"ref":"CP-039","due":"2026-08-23","credor":"NATURAL COMPANY CONFECCOES LTDA","categoria":"Materiais para Revenda","centro":"Ilha","valor":1355.0,"juros":0.0},{"ref":"CP-040","due":"2026-08-23","credor":"PREMIER DIST DE VESTUARIOS CALCA","categoria":"Materiais para Revenda","centro":"Ilha","valor":3832.6,"juros":0.0},{"ref":"CP-041","due":"2026-08-23","credor":"PREMIER DIST DE VESTUARIOS CALCA","categoria":"Materiais para Revenda","centro":"Ilha","valor":6094.02,"juros":0.0},{"ref":"CP-042","due":"2026-08-23","credor":"PREMIER DIST DE VESTUARIOS CALCA","categoria":"Materiais para Revenda","centro":"Ilha","valor":9783.85,"juros":0.0},{"ref":"CP-043","due":"2026-08-24","credor":"NATURAL COMPANY CONFECCOES LTDA","categoria":"Materiais para Revenda","centro":"Ilha","valor":1378.58,"juros":0.0},{"ref":"CP-044","due":"2026-08-24","credor":"BRAZILINE INDUSTRIA E COMERCIO L","categoria":"Materiais para Revenda","centro":"Ilha","valor":896.17,"juros":0.0},{"ref":"CP-045","due":"2026-08-25","credor":"RR COMERCIO DE MATERIAL ESPORTIVO LTDA","categoria":"Despesas a identificar","centro":"Ilha","valor":3500.0,"juros":0.0},{"ref":"CP-046","due":"2026-08-27","credor":"NATURAL COMPANY CONFECCOES LTDA","categoria":"Materiais para Revenda","centro":"Ilha","valor":2921.0,"juros":0.0},{"ref":"CP-047","due":"2026-08-27","credor":"WESLEY ALEXANDRE - MKT","categoria":"Marketing e Publicidade","centro":"Ilha","valor":1600.0,"juros":0.0},{"ref":"CP-048","due":"2026-08-28","credor":"BRAZILINE INDUSTRIA E COMERCIO L","categoria":"Materiais para Revenda","centro":"Ilha","valor":864.84,"juros":0.0},{"ref":"CP-049","due":"2026-08-29","credor":"NATURAL COMPANY CONFECCOES LTDA","categoria":"Materiais para Revenda","centro":"Ilha","valor":1729.34,"juros":0.0},{"ref":"CP-050","due":"2026-08-30","credor":"MALHARIA RIKAM LTDA","categoria":"Despesas a identificar","centro":"Tropical","valor":367.06,"juros":0.0},{"ref":"CP-051","due":"2026-08-30","credor":"Financiamento Contr. 292315857","categoria":"Empréstimos","centro":"Ilha","valor":2895.96,"juros":0.0},{"ref":"CP-052","due":"2026-08-30","credor":"PARCELAMENTO SIMPLES","categoria":"Parcelamento do Simples Nacional","centro":"Ilha","valor":1899.78,"juros":0.0},{"ref":"CP-053","due":"2026-08-31","credor":"PARCELAMENTO SIMPLES","categoria":"Parcelamento do Simples Nacional","centro":"Tropical","valor":350.84,"juros":0.0},{"ref":"CP-054","due":"2026-08-31","credor":"APPROVE STREET WEAR COMERCIAL","categoria":"Materiais para Revenda","centro":"Ilha","valor":781.74,"juros":0.0},{"ref":"CP-055","due":"2026-08-31","credor":"APPROVE STREET WEAR COMERCIAL","categoria":"Materiais para Revenda","centro":"Tropical","valor":565.59,"juros":0.0},{"ref":"CP-056","due":"2026-08-31","credor":"CROMOTRANSFER INDUSTRIA DE EST","categoria":"Materiais para Revenda","centro":"Ilha","valor":229.25,"juros":0.0}]
-;
+const DATA = [{"ref":"CP-001","due":"2026-02-20","credor":"SIMPLES NACIONAL","categoria":"Simples Nacional - DAS","centro":"Ilha","valor":16579.13,"juros":0.0},{"ref":"CP-002","due":"2026-03-27","credor":"VASCO DA GAMA SOCIEDADE ANONIMA","categoria":"Royalties","centro":"Ilha","valor":11646.54,"juros":1653.31},{"ref":"CP-003","due":"2026-04-20","credor":"SIMPLES NACIONAL","categoria":"Simples Nacional - DAS","centro":"Ilha","valor":11414.61,"juros":3000.0},{"ref":"CP-004","due":"2026-04-20","credor":"SIMPLES NACIONAL","categoria":"Simples Nacional - DAS","centro":"Tropical","valor":4706.46,"juros":0.0},{"ref":"CP-005","due":"2026-04-30","credor":"PARCELAMENTO SIMPLES","categoria":"Parcelamento do Simples Nacional","centro":"Ilha","valor":1899.78,"juros":0.0},{"ref":"CP-006","due":"2026-04-30","credor":"PARCELAMENTO SIMPLES","categoria":"Parcelamento do Simples Nacional","centro":"Tropical","valor":350.84,"juros":0.0},{"ref":"CP-007","due":"2026-05-15","credor":"BANCO MERCANTIL DO BRASIL SA","categoria":"Materiais para Revenda","centro":"Ilha","valor":943.06,"juros":0.0},{"ref":"CP-008","due":"2026-05-21","credor":"SIMPLES NACIONAL","categoria":"Simples Nacional - DAS","centro":"Ilha","valor":11405.16,"juros":1816.55},{"ref":"CP-009","due":"2026-05-29","credor":"PARCELAMENTO SIMPLES","categoria":"Parcelamento do Simples Nacional","centro":"Tropical","valor":350.84,"juros":0.0},{"ref":"CP-010","due":"2026-05-29","credor":"PARCELAMENTO SIMPLES","categoria":"Parcelamento do Simples Nacional","centro":"Ilha","valor":1899.78,"juros":0.0},{"ref":"CP-011","due":"2026-06-23","credor":"SIMPLES NACIONAL","categoria":"Simples Nacional - DAS","centro":"Ilha","valor":12576.84,"juros":497.65},{"ref":"CP-012","due":"2026-06-23","credor":"SIMPLES NACIONAL","categoria":"Simples Nacional - DAS","centro":"Tropical","valor":3728.96,"juros":147.55},{"ref":"CP-013","due":"2026-06-30","credor":"PARCELAMENTO SIMPLES","categoria":"Parcelamento do Simples Nacional","centro":"Ilha","valor":1899.78,"juros":0.0},{"ref":"CP-014","due":"2026-06-30","credor":"PARCELAMENTO SIMPLES","categoria":"Parcelamento do Simples Nacional","centro":"Tropical","valor":350.84,"juros":0.0},{"ref":"CP-015","due":"2026-07-07","credor":"NATURAL COMPANY CONFECCOES LTDA","categoria":"Materiais para Revenda","centro":"Tropical","valor":970.0,"juros":10.24},{"ref":"CP-016","due":"2026-07-10","credor":"VASCO DA GAMA SOCIEDADE ANONIMA","categoria":"Royalties","centro":"Tropical","valor":2500.0,"juros":278.3},{"ref":"CP-017","due":"2026-07-20","credor":"FGTS","categoria":"FGTS e Multa de FGTS","centro":"Tropical","valor":354.56,"juros":0.0},{"ref":"CP-018","due":"2026-07-20","credor":"SIMPLES NACIONAL","categoria":"Simples Nacional - DAS","centro":"Tropical","valor":2866.99,"juros":0.0},{"ref":"CP-019","due":"2026-07-20","credor":"SIMPLES NACIONAL","categoria":"Simples Nacional - DAS","centro":"Ilha","valor":7705.74,"juros":0.0},{"ref":"CP-020","due":"2026-07-20","credor":"INSS","categoria":"INSS sobre Salários - GPS","centro":"Tropical","valor":360.24,"juros":0.0},{"ref":"CP-021","due":"2026-08-05","credor":"VASCO DA GAMA SOCIEDADE ANONIMA","categoria":"Royalties","centro":"Ilha","valor":5291.37,"juros":0.0},{"ref":"CP-022","due":"2026-08-06","credor":"ANTÔNIA MÁRCIA MOURA PRAZERES - SÓCIO","categoria":"Gratificações","centro":"Ilha","valor":3000.0,"juros":0.0},{"ref":"CP-023","due":"2026-08-15","credor":"VASCO DA GAMA SOCIEDADE ANONIMA","categoria":"Royalties","centro":"Ilha","valor":2500.0,"juros":0.0},{"ref":"CP-024","due":"2026-08-20","credor":"VASCO DA GAMA SOCIEDADE ANONIMA","categoria":"Royalties","centro":"Ilha","valor":1882.47,"juros":0.0},{"ref":"CP-025","due":"2026-08-23","credor":"PREMIER DIST DE VESTUARIOS CALCA","categoria":"Materiais para Revenda","centro":"Ilha","valor":9783.85,"juros":0.0},{"ref":"CP-026","due":"2026-08-23","credor":"PREMIER DIST DE VESTUARIOS CALCA","categoria":"Materiais para Revenda","centro":"Ilha","valor":6094.02,"juros":0.0},{"ref":"CP-027","due":"2026-08-23","credor":"PREMIER DIST DE VESTUARIOS CALCA","categoria":"Materiais para Revenda","centro":"Ilha","valor":3832.6,"juros":0.0},{"ref":"CP-028","due":"2026-08-23","credor":"NATURAL COMPANY CONFECCOES LTDA","categoria":"Materiais para Revenda","centro":"Ilha","valor":1355.0,"juros":0.0},{"ref":"CP-029","due":"2026-08-24","credor":"BRAZILINE INDUSTRIA E COMERCIO L","categoria":"Materiais para Revenda","centro":"Ilha","valor":896.17,"juros":0.0},{"ref":"CP-030","due":"2026-08-24","credor":"NATURAL COMPANY CONFECCOES LTDA","categoria":"Materiais para Revenda","centro":"Ilha","valor":1378.58,"juros":0.0},{"ref":"CP-031","due":"2026-08-25","credor":"RR COMERCIO DE MATERIAL ESPORTIVO LTDA","categoria":"Materiais para Revenda","centro":"Ilha","valor":3500.0,"juros":0.0},{"ref":"CP-032","due":"2026-08-27","credor":"NATURAL COMPANY CONFECCOES LTDA","categoria":"Materiais para Revenda","centro":"Ilha","valor":2921.0,"juros":0.0},{"ref":"CP-033","due":"2026-08-27","credor":"WESLEY ALEXANDRE - MKT","categoria":"Marketing e Publicidade","centro":"Ilha","valor":1600.0,"juros":0.0},{"ref":"CP-034","due":"2026-08-28","credor":"BRAZILINE INDUSTRIA E COMERCIO L","categoria":"Materiais para Revenda","centro":"Ilha","valor":864.84,"juros":0.0},{"ref":"CP-035","due":"2026-08-29","credor":"NATURAL COMPANY CONFECCOES LTDA","categoria":"Materiais para Revenda","centro":"Ilha","valor":1729.34,"juros":0.0},{"ref":"CP-036","due":"2026-08-30","credor":"MALHARIA RIKAM LTDA","categoria":"Materiais para Revenda","centro":"Tropical","valor":367.06,"juros":0.0},{"ref":"CP-037","due":"2026-08-30","credor":"Financiamento Contr. 292315857","categoria":"Empréstimos","centro":"Ilha","valor":2895.96,"juros":0.0},{"ref":"CP-038","due":"2026-08-30","credor":"PARCELAMENTO SIMPLES","categoria":"Parcelamento do Simples Nacional","centro":"Ilha","valor":1920.4,"juros":0.0},{"ref":"CP-039","due":"2026-08-31","credor":"CROMOTRANSFER INDUSTRIA DE EST","categoria":"Materiais para Revenda","centro":"Ilha","valor":229.25,"juros":0.0},{"ref":"CP-040","due":"2026-08-31","credor":"APPROVE STREET WEAR COMERCIAL","categoria":"Materiais para Revenda","centro":"Ilha","valor":781.74,"juros":0.0},{"ref":"CP-041","due":"2026-08-31","credor":"APPROVE STREET WEAR COMERCIAL","categoria":"Materiais para Revenda","centro":"Tropical","valor":565.59,"juros":0.0},{"ref":"CP-042","due":"2026-08-31","credor":"PARCELAMENTO SIMPLES","categoria":"Parcelamento do Simples Nacional","centro":"Tropical","valor":350.84,"juros":0.0},{"ref":"CP-043","due":"2026-09-01","credor":"CREDIX FINANCE SECURITIZADORA III SA - PREMIER DIST DE VESTUARIOS","categoria":"Materiais para Revenda","centro":"Ilha","valor":43325.67,"juros":0.0},{"ref":"CP-044","due":"2026-09-01","credor":"SC2 MARANHAO LOCACAO DE CENTROS","categoria":"Aluguel","centro":"Ilha","valor":10048.94,"juros":0.0},{"ref":"CP-045","due":"2026-09-01","credor":"CONDOMINIO DO SHOPPING DA ILHA","categoria":"Aluguel","centro":"Ilha","valor":6058.32,"juros":0.0},{"ref":"CP-046","due":"2026-09-01","credor":"FUNDO PROMOÇÃO PROPAG. COL. DO SHOPPING DA ILHA","categoria":"Aluguel","centro":"Ilha","valor":1165.25,"juros":0.0},{"ref":"CP-047","due":"2026-09-05","credor":"SALÁRIOS","categoria":"Salários","centro":"Ilha","valor":8000.0,"juros":0.0},{"ref":"CP-048","due":"2026-09-05","credor":"HORA EXTRA","categoria":"Hora Extra","centro":"Ilha","valor":3000.0,"juros":0.0},{"ref":"CP-049","due":"2026-09-05","credor":"VALE TRANSPORTE","categoria":"Vale-Transporte","centro":"Ilha","valor":1000.0,"juros":0.0},{"ref":"CP-050","due":"2026-09-05","credor":"ANTÔNIA MÁRCIA MOURA PRAZERES - SÓCIO","categoria":"Pró-labore","centro":"Ilha","valor":5000.0,"juros":0.0},{"ref":"CP-051","due":"2026-09-05","credor":"MARKAR SISTEMAS","categoria":"Software / Licença de Uso","centro":"Ilha","valor":210.0,"juros":0.0},{"ref":"CP-052","due":"2026-09-05","credor":"ANTÔNIA MÁRCIA MOURA PRAZERES - SÓCIO","categoria":"Gratificações","centro":"Ilha","valor":4000.0,"juros":0.0},{"ref":"CP-053","due":"2026-09-06","credor":"MAYRON CONTABILIDADE","categoria":"Honorários Contábeis","centro":"Ilha","valor":700.0,"juros":0.0},{"ref":"CP-054","due":"2026-09-06","credor":"SELF PDV POS LOCACAO DE SISTEMA","categoria":"Software / Licença de Uso","centro":"Ilha","valor":615.69,"juros":0.0},{"ref":"CP-055","due":"2026-09-08","credor":"NATURAL COMPANY CONFECCOES LTDA","categoria":"Materiais para Revenda","centro":"Ilha","valor":1375.0,"juros":0.0},{"ref":"CP-056","due":"2026-09-09","credor":"ECAD","categoria":"Direitos Autorais","centro":"Ilha","valor":50.7,"juros":0.0},{"ref":"CP-057","due":"2026-09-09","credor":"SARAH SOCIAMEDIA","categoria":"Marketing e Publicidade","centro":"Ilha","valor":350.0,"juros":0.0},{"ref":"CP-058","due":"2026-09-09","credor":"PEDRO MOURA - TRÁFEGO PAGO","categoria":"Marketing e Publicidade","centro":"Ilha","valor":160.0,"juros":0.0},{"ref":"CP-059","due":"2026-09-10","credor":"COMISSÕES DE VENDEDORES","categoria":"Comissões de Vendedores","centro":"Ilha","valor":2000.0,"juros":0.0},{"ref":"CP-060","due":"2026-09-10","credor":"CONNECTRONIC SERVICOS LTDA","categoria":"Telefonia e Internet","centro":"Ilha","valor":104.36,"juros":0.0},{"ref":"CP-061","due":"2026-09-10","credor":"NATURAL COMPANY CONFECCOES LTDA","categoria":"Materiais para Revenda","centro":"Ilha","valor":1472.97,"juros":0.0},{"ref":"CP-062","due":"2026-09-13","credor":"PMI SOUTH AMERICA CONSUMER GOODS LTDA","categoria":"Despesas a identificar","centro":"Ilha","valor":5247.18,"juros":0.0},{"ref":"CP-063","due":"2026-09-13","credor":"NATURAL COMPANY CONFECCOES LTDA","categoria":"Materiais para Revenda","centro":"Ilha","valor":1728.0,"juros":0.0},{"ref":"CP-064","due":"2026-09-14","credor":"CROMOTRANSFER INDUSTRIA DE EST","categoria":"Materiais para Revenda","centro":"Ilha","valor":2904.0,"juros":0.0},{"ref":"CP-065","due":"2026-09-14","credor":"BRAZILINE INDUSTRIA E COMERCIO L","categoria":"Materiais para Revenda","centro":"Ilha","valor":870.37,"juros":0.0},{"ref":"CP-066","due":"2026-09-14","credor":"BRAZILINE INDUSTRIA E COMERCIO L","categoria":"Materiais para Revenda","centro":"Ilha","valor":677.1,"juros":0.0},{"ref":"CP-067","due":"2026-09-15","credor":"VASCO DA GAMA SOCIEDADE ANONIMA","categoria":"Materiais para Revenda","centro":"Ilha","valor":3125.0,"juros":0.0},{"ref":"CP-068","due":"2026-09-16","credor":"LOV COMERCIO E DISTRIBUICAO LTDA","categoria":"Materiais para Revenda","centro":"Ilha","valor":1615.75,"juros":0.0},{"ref":"CP-069","due":"2026-09-20","credor":"CONSTROEM LTDA","categoria":"Multa Rescisória","centro":"Tropical","valor":5000.0,"juros":0.0},{"ref":"CP-070","due":"2026-09-20","credor":"APS COMERCIO E SERVICOS LTDA - M","categoria":"Ponto Eletrônico","centro":"Ilha","valor":124.7,"juros":0.0},{"ref":"CP-071","due":"2026-09-20","credor":"INSS","categoria":"INSS sobre Salários - GPS","centro":"Ilha","valor":1400.0,"juros":0.0},{"ref":"CP-072","due":"2026-09-20","credor":"FGTS","categoria":"FGTS e Multa de FGTS","centro":"Ilha","valor":1650.0,"juros":0.0},{"ref":"CP-073","due":"2026-09-20","credor":"SIMPLES NACIONAL","categoria":"Simples Nacional - DAS","centro":"Ilha","valor":10000.0,"juros":0.0},{"ref":"CP-074","due":"2026-09-21","credor":"BRAZILINE INDUSTRIA E COMERCIO L","categoria":"Materiais para Revenda","centro":"Ilha","valor":896.16,"juros":0.0},{"ref":"CP-075","due":"2026-09-23","credor":"NATURAL COMPANY CONFECCOES LTDA","categoria":"Materiais para Revenda","centro":"Ilha","valor":1375.0,"juros":0.0},{"ref":"CP-076","due":"2026-09-25","credor":"NATURAL COMPANY CONFECCOES LTDA","categoria":"Materiais para Revenda","centro":"Ilha","valor":1470.0,"juros":0.0},{"ref":"CP-077","due":"2026-09-27","credor":"WESLEY ALEXANDRE - MKT","categoria":"Marketing e Publicidade","centro":"Ilha","valor":800.0,"juros":0.0},{"ref":"CP-078","due":"2026-09-28","credor":"NATURAL COMPANY CONFECCOES LTDA","categoria":"Materiais para Revenda","centro":"Ilha","valor":1728.0,"juros":0.0}];
 
 /* ---------- helpers ---------- */
 const MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
@@ -431,111 +488,240 @@ document.getElementById('kpiJuros').textContent = fmtBRL(totalJuros);
 document.getElementById('kpiJurosSub').textContent = totalJuros > 0 ? 'Acumulado sobre contas em aberto' : 'Nenhum encargo acumulado';
 document.getElementById('footerGenerated').textContent = `Gerado em ${fmtDateBR(TODAY)}`;
 
-/* ---------- weekly chart ---------- */
-const weekMap = new Map();
-rows.forEach(r => {
-  if(!weekMap.has(r.weekKey)){
-    weekMap.set(r.weekKey, {label:`Sem ${String(r.weekNum).padStart(2,'0')}`, start:r.weekStart, total:0});
+/* ---------- weekly chart (série contínua, sem buracos) ---------- */
+function fmtDateShort(d){ // dd/mm/aa
+  const dd = String(d.getDate()).padStart(2,'0');
+  const mm = String(d.getMonth()+1).padStart(2,'0');
+  const aa = String(d.getFullYear()).slice(-2);
+  return `${dd}/${mm}/${aa}`;
+}
+
+const dueDates = rows.map(r => r.due).concat([TODAY]);
+const rangeStart = weekMonday(new Date(Math.min(...dueDates)));
+const rangeEnd = weekMonday(new Date(Math.max(...dueDates)));
+
+const weekTotals = new Map();
+rows.forEach(r => { weekTotals.set(r.weekKey, (weekTotals.get(r.weekKey) || 0) + r.total); });
+
+const weekSeriesFull = [];
+for(let d = new Date(rangeStart); d <= rangeEnd; d.setDate(d.getDate()+7)){
+  const wk = isoWeek(d);
+  const key = `${wk.year}-W${String(wk.week).padStart(2,'0')}`;
+  const end = new Date(d); end.setDate(d.getDate()+6);
+  weekSeriesFull.push({
+    key, label: `Sem ${String(wk.week).padStart(2,'0')}`,
+    start: new Date(d), end,
+    total: weekTotals.get(key) || 0
+  });
+}
+
+const todayWk = isoWeek(TODAY);
+const currentWeekKey = `${todayWk.year}-W${String(todayWk.week).padStart(2,'0')}`;
+let currentWeekEntry = weekSeriesFull.find(w => w.key === currentWeekKey);
+if(!currentWeekEntry){ currentWeekEntry = weekSeriesFull[weekSeriesFull.length-1]; }
+document.getElementById('currentWeekBadge').innerHTML =
+  `<span class="badge-dot"></span>Semana atual &bull; ${fmtDateShort(currentWeekEntry.start)} &ndash; ${fmtDateShort(currentWeekEntry.end)}`;
+
+function filteredWeeks(preset){
+  const idx = weekSeriesFull.findIndex(w => w.key === currentWeekEntry.key);
+  switch(preset){
+    case 'last4': return weekSeriesFull.slice(Math.max(0, idx-3), idx+1);
+    case 'last8': return weekSeriesFull.slice(Math.max(0, idx-7), idx+1);
+    case 'next4': return weekSeriesFull.slice(idx, idx+4);
+    case 'next8': return weekSeriesFull.slice(idx, idx+8);
+    default: return weekSeriesFull;
   }
-  weekMap.get(r.weekKey).total += r.total;
-});
-const weekSeries = Array.from(weekMap.values()).sort((a,b) => a.start - b.start);
+}
 
-const ctx = document.getElementById('evolutionChart').getContext('2d');
-const gradient = ctx.createLinearGradient(0,0,0,320);
-gradient.addColorStop(0, 'rgba(255,255,255,0.28)');
-gradient.addColorStop(1, 'rgba(255,255,255,0.0)');
+const chartCtx = document.getElementById('evolutionChart').getContext('2d');
+let evolutionChart = null;
 
-new Chart(ctx, {
-  type: 'line',
-  data: {
-    labels: weekSeries.map(w => w.label),
-    datasets: [{
-      label: 'Total a pagar',
-      data: weekSeries.map(w => w.total),
-      borderColor: '#ffffff',
-      borderWidth: 2.5,
-      backgroundColor: gradient,
-      fill: true,
-      tension: 0.42,
-      pointRadius: 3,
-      pointBackgroundColor: '#050505',
-      pointBorderColor: '#ffffff',
-      pointBorderWidth: 1.6,
-      pointHoverRadius: 6,
-      pointHoverBackgroundColor: '#e60000',
-      pointHoverBorderColor: '#ffffff',
-    }]
-  },
-  options: {
-    responsive: true,
-    maintainAspectRatio: false,
-    interaction: {mode:'index', intersect:false},
-    plugins: {
-      legend: {display:false},
-      tooltip: {
-        backgroundColor: '#161616',
-        titleColor: '#a3a3a3',
-        bodyColor: '#ffffff',
-        borderColor: '#333333',
-        borderWidth: 1,
-        padding: 10,
-        titleFont: {family:"'Plus Jakarta Sans'", size:11, weight:'600'},
-        bodyFont: {family:"'JetBrains Mono'", size:13, weight:'700'},
-        callbacks: {
-          label: (item) => fmtBRL(item.parsed.y)
-        }
-      }
+function renderChart(preset){
+  const weeks = filteredWeeks(preset);
+  const curIdx = weeks.findIndex(w => w.key === currentWeekEntry.key);
+  const gradient = chartCtx.createLinearGradient(0,0,0,320);
+  gradient.addColorStop(0, 'rgba(255,255,255,0.28)');
+  gradient.addColorStop(1, 'rgba(255,255,255,0.0)');
+
+  const pointRadius = weeks.map((w,i) => i === curIdx ? 6.5 : 3);
+  const pointBg = weeks.map((w,i) => i === curIdx ? '#e60000' : '#050505');
+  const pointBorder = weeks.map((w,i) => i === curIdx ? '#ffffff' : '#ffffff');
+  const tickColor = (ctx) => ctx.index === curIdx ? '#ff5c5c' : '#6b6b6b';
+  const gridColor = (ctx) => ctx.index === curIdx ? 'rgba(230,0,0,0.35)' : '#1c1c1c';
+
+  if(evolutionChart){ evolutionChart.destroy(); }
+  evolutionChart = new Chart(chartCtx, {
+    type: 'line',
+    data: {
+      labels: weeks.map(w => w.label),
+      datasets: [{
+        label: 'Total a pagar',
+        data: weeks.map(w => w.total),
+        borderColor: '#ffffff',
+        borderWidth: 2.5,
+        backgroundColor: gradient,
+        fill: true,
+        tension: 0.42,
+        pointRadius: pointRadius,
+        pointBackgroundColor: pointBg,
+        pointBorderColor: pointBorder,
+        pointBorderWidth: 1.6,
+        pointHoverRadius: 7,
+        pointHoverBackgroundColor: '#e60000',
+        pointHoverBorderColor: '#ffffff',
+      }]
     },
-    scales: {
-      x: {
-        grid: {color:'#1c1c1c', drawTicks:false},
-        border: {color:'#262626'},
-        ticks: {color:'#6b6b6b', font:{family:"'Plus Jakarta Sans'", size:10.5}}
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: {mode:'index', intersect:false},
+      plugins: {
+        legend: {display:false},
+        tooltip: {
+          backgroundColor: '#161616',
+          titleColor: '#a3a3a3',
+          bodyColor: '#ffffff',
+          borderColor: '#333333',
+          borderWidth: 1,
+          padding: 10,
+          titleFont: {family:"'Plus Jakarta Sans'", size:11, weight:'600'},
+          bodyFont: {family:"'JetBrains Mono'", size:13, weight:'700'},
+          callbacks: {
+            title: (items) => {
+              const w = weeks[items[0].dataIndex];
+              return `${w.label} \u2022 ${fmtDateShort(w.start)} \u2013 ${fmtDateShort(w.end)}`;
+            },
+            label: (item) => fmtBRL(item.parsed.y)
+          }
+        }
       },
-      y: {
-        grid: {color:'#1c1c1c', drawTicks:false},
-        border: {display:false},
-        ticks: {
-          color:'#6b6b6b', font:{family:"'JetBrains Mono'", size:10},
-          callback: (v) => 'R$ ' + (v/1000).toFixed(0) + 'k'
+      scales: {
+        x: {
+          grid: {color: gridColor, drawTicks:false},
+          border: {color:'#262626'},
+          ticks: {color: tickColor, font:{family:"'Plus Jakarta Sans'", size:10.5}}
+        },
+        y: {
+          grid: {color:'#1c1c1c', drawTicks:false},
+          border: {display:false},
+          ticks: {
+            color:'#6b6b6b', font:{family:"'JetBrains Mono'", size:10},
+            callback: (v) => 'R$ ' + (v/1000).toFixed(0) + 'k'
+          }
         }
       }
     }
-  }
-});
+  });
+}
+renderChart('all');
+document.getElementById('weekRangeFilter').addEventListener('change', e => renderChart(e.target.value));
 
-/* ---------- consolidated table (page 1) ---------- */
-function statusBadge(r){
-  if(r.overdue) return `<span class="badge badge-red"><span class="badge-dot"></span>Em Atraso</span>`;
-  if(diffDays(r.due, TODAY) === 0) return `<span class="badge badge-amber"><span class="badge-dot"></span>Vence Hoje</span>`;
-  return `<span class="badge badge-white"><span class="badge-dot"></span>A Vencer</span>`;
+/* ---------- consolidated pivot table (page 1) ---------- */
+function buildPivot(searchText, dateFrom, dateTo){
+  const f = searchText.trim().toLowerCase();
+  const from = dateFrom ? parseDate(dateFrom) : null;
+  const to = dateTo ? parseDate(dateTo) : null;
+
+  const filtered = rows.filter(r => {
+    if(from && r.due < from) return false;
+    if(to && r.due > to) return false;
+    if(f && !(r.credor.toLowerCase().includes(f) || r.categoria.toLowerCase().includes(f))) return false;
+    return true;
+  });
+
+  const cats = new Map(); // categoria -> {ilha, tropical, credores: Map(credor -> {ilha, tropical})}
+  filtered.forEach(r => {
+    if(!cats.has(r.categoria)) cats.set(r.categoria, {ilha:0, tropical:0, credores: new Map()});
+    const cat = cats.get(r.categoria);
+    if(!cat.credores.has(r.credor)) cat.credores.set(r.credor, {ilha:0, tropical:0});
+    const cred = cat.credores.get(r.credor);
+    if(r.centro === 'Ilha'){ cat.ilha += r.total; cred.ilha += r.total; }
+    else { cat.tropical += r.total; cred.tropical += r.total; }
+  });
+
+  const catList = Array.from(cats.entries())
+    .map(([nome, v]) => ({nome, ...v, total: v.ilha + v.tropical}))
+    .sort((a,b) => b.total - a.total);
+
+  return catList;
 }
 
-function renderConsolidated(filter=''){
+function cellOrDash(v){
+  return v > 0 ? `<td class="num-col cell-value">${fmtBRL(v)}</td>` : `<td class="num-col cell-empty">&mdash;</td>`;
+}
+
+function renderPivot(){
   const tbody = document.querySelector('#consolidatedTable tbody');
-  const f = filter.trim().toLowerCase();
-  const filtered = rows.filter(r =>
-    !f || r.credor.toLowerCase().includes(f) || r.categoria.toLowerCase().includes(f) || r.centro.toLowerCase().includes(f)
-  );
-  if(filtered.length === 0){
-    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state">Nenhum resultado encontrado.</div></td></tr>`;
+  const searchText = document.getElementById('searchConsolidated').value;
+  const dateFrom = document.getElementById('filterDateFrom').value;
+  const dateTo = document.getElementById('filterDateTo').value;
+  const catList = buildPivot(searchText, dateFrom, dateTo);
+
+  if(catList.length === 0){
+    tbody.innerHTML = `<tr><td colspan="4"><div class="empty-state">Nenhum resultado encontrado para o per&iacute;odo ou busca informados.</div></td></tr>`;
     return;
   }
-  tbody.innerHTML = filtered.map(r => `
-    <tr class="${r.overdue ? 'row-overdue' : ''}">
-      <td class="cell-ref">${r.ref}</td>
-      <td>${fmtDateBR(r.due)}</td>
-      <td class="cell-primary">${r.credor}</td>
-      <td>${r.categoria}</td>
-      <td>${r.centro}</td>
-      <td>${statusBadge(r)}</td>
-      <td class="num-col cell-value">${fmtBRL(r.total)}</td>
+
+  let totalIlha = 0, totalTropical = 0;
+  const html = [];
+  catList.forEach((cat, idx) => {
+    totalIlha += cat.ilha; totalTropical += cat.tropical;
+    const catId = `cat-${idx}`;
+    html.push(`
+      <tr class="pivot-cat-row" data-target="${catId}">
+        <td class="pivot-toggle">
+          <svg class="pivot-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="9 6 15 12 9 18"/></svg>
+          ${cat.nome}
+        </td>
+        ${cellOrDash(cat.ilha)}
+        ${cellOrDash(cat.tropical)}
+        <td class="num-col cell-value">${fmtBRL(cat.total)}</td>
+      </tr>
+    `);
+    Array.from(cat.credores.entries())
+      .sort((a,b) => (b[1].ilha+b[1].tropical) - (a[1].ilha+a[1].tropical))
+      .forEach(([credor, v]) => {
+        html.push(`
+          <tr class="pivot-sub-row" data-parent="${catId}" style="display:none">
+            <td>${credor}</td>
+            ${cellOrDash(v.ilha)}
+            ${cellOrDash(v.tropical)}
+            <td class="num-col">${fmtBRL(v.ilha + v.tropical)}</td>
+          </tr>
+        `);
+      });
+  });
+
+  html.push(`
+    <tr class="pivot-total-row">
+      <td>Total Geral</td>
+      <td class="num-col">${fmtBRL(totalIlha)}</td>
+      <td class="num-col">${fmtBRL(totalTropical)}</td>
+      <td class="num-col">${fmtBRL(totalIlha + totalTropical)}</td>
     </tr>
-  `).join('');
+  `);
+
+  tbody.innerHTML = html.join('');
+
+  tbody.querySelectorAll('.pivot-cat-row').forEach(row => {
+    row.addEventListener('click', () => {
+      row.classList.toggle('open');
+      const isOpen = row.classList.contains('open');
+      tbody.querySelectorAll(`[data-parent="${row.dataset.target}"]`).forEach(sub => {
+        sub.style.display = isOpen ? 'table-row' : 'none';
+      });
+    });
+  });
 }
-renderConsolidated();
-document.getElementById('searchConsolidated').addEventListener('input', e => renderConsolidated(e.target.value));
+renderPivot();
+document.getElementById('searchConsolidated').addEventListener('input', renderPivot);
+document.getElementById('filterDateFrom').addEventListener('change', renderPivot);
+document.getElementById('filterDateTo').addEventListener('change', renderPivot);
+document.getElementById('clearDateFilter').addEventListener('click', () => {
+  document.getElementById('filterDateFrom').value = '';
+  document.getElementById('filterDateTo').value = '';
+  renderPivot();
+});
 
 /* ---------- overdue accordion (page 2) ---------- */
 const overdueWeekMap = new Map();
